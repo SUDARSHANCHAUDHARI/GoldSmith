@@ -1,0 +1,10 @@
+devices: [android-phone]
+locales: [en-US]
+appearance: light
+android:
+  appPath: ./app-release.apk
+  applicationId: com.example.app
+scenes:
+  - kind: screenshot
+    id: home
+    flow: home

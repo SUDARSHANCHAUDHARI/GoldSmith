@@ -1,0 +1,6 @@
+devices: [not-a-device]
+locales: [en-US]
+scenes:
+  - kind: screenshot
+    id: home
+    flow: home

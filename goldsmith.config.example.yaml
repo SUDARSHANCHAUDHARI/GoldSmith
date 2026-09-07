@@ -1,0 +1,26 @@
+# goldsmith config — declarative, non-executable. Paths resolve against this file.
+devices: [android-phone, android-tablet-10, iphone-6.9, ipad-13]
+locales: [en-US]
+appearance: light
+
+flowsDir: .maestro/flows      # Maestro YAML flows live here
+outDir: out
+
+android:
+  appPath: ./app/build/outputs/apk/prod/release/app-prod-release.apk
+  applicationId: com.example.app
+ios:
+  appPath: ~/Library/Developer/Xcode/DerivedData/App-xxxx/Build/Products/Release-iphonesimulator/App.app
+  bundleId: com.example.app
+
+scenes:
+  - kind: screenshot
+    id: home
+    flow: home                 # -> flowsDir/home.yaml
+    headline: { en-US: "Benefit-led headline" }
+    subhead:   { en-US: "One short supporting sentence." }
+  - kind: preview
+    id: preview
+    segments:
+      - { id: open, flow: preview-01-open }
+      - { id: act,  flow: preview-02-act, holdSeconds: 2 }
