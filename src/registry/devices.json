@@ -1,0 +1,38 @@
+{
+  "android-phone": {
+    "platform": "android",
+    "class": "phone",
+    "label": "Play phone",
+    "avdDeviceNames": ["pixel_10_pro", "pixel_9_pro"],
+    "native": null,
+    "screenshot": { "w": 1080, "h": 1920 },
+    "bezel": "assets/bezel/pixel-10-pro.webp"
+  },
+  "android-tablet-10": {
+    "platform": "android",
+    "class": "tablet",
+    "label": "Play 10-inch tablet",
+    "avdDeviceNames": ["pixel_tablet"],
+    "native": null,
+    "screenshot": { "w": 1600, "h": 2560 },
+    "bezel": "assets/bezel/pixel-tablet.webp"
+  },
+  "iphone-6.9": {
+    "platform": "ios",
+    "class": "phone",
+    "label": "iPhone 6.9\"",
+    "simulatorName": "iPhone 17 Pro Max",
+    "native": { "w": 1320, "h": 2868 },
+    "screenshot": { "w": 1320, "h": 2868 },
+    "bezel": "assets/bezel/iphone-17-pro.png"
+  },
+  "ipad-13": {
+    "platform": "ios",
+    "class": "tablet",
+    "label": "iPad 13\"",
+    "simulatorName": "iPad Pro 13-inch (M4)",
+    "native": { "w": 2064, "h": 2752 },
+    "screenshot": { "w": 2064, "h": 2752 },
+    "bezel": "assets/bezel/ipad-pro-13.png"
+  }
+}
