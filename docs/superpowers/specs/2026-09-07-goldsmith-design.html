@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>goldsmith — Design Spec</title>
+<style>
+  :root{
+    --bg:#0f1117; --surface:#1a1d27; --surface2:#20242f; --border:#2d3148;
+    --accent:#7c6cfc; --accent2:#f5c451; --text:#e8e9f0; --muted:#8a8fa8;
+    --green:#4ec97a; --yellow:#f5c451; --red:#f0705a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+  a{color:var(--accent2);text-decoration:none}
+  a:hover{text-decoration:underline}
+  header{background:linear-gradient(160deg,#161a24 0%,#0f1117 70%);
+    padding:40px 32px 32px;border-bottom:1px solid var(--border)}
+  header h1{margin:0 0 6px;font-size:34px;letter-spacing:-.5px}
+  header .sub{color:var(--muted);font-size:16px;margin-bottom:18px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{background:var(--surface);border:1px solid var(--border);border-radius:999px;
+    padding:4px 12px;font-size:12.5px;color:var(--muted)}
+  .chip b{color:var(--text);font-weight:600}
+  nav{position:sticky;top:0;z-index:10;background:rgba(15,17,23,.92);
+    backdrop-filter:blur(8px);border-bottom:1px solid var(--border);
+    padding:10px 32px;display:flex;flex-wrap:wrap;gap:16px;font-size:13px}
+  nav a{color:var(--muted)}
+  nav a:hover{color:var(--text);text-decoration:none}
+  .wrap{max-width:1000px;margin:0 auto;padding:8px 32px 80px}
+  section{padding:28px 0;border-bottom:1px solid var(--border)}
+  h2{font-size:22px;margin:0 0 4px;display:flex;align-items:center;gap:10px}
+  h2 .n{color:var(--accent);font-size:15px;font-weight:700;
+    border:1px solid var(--border);border-radius:8px;padding:1px 9px;background:var(--surface)}
+  h3{font-size:15px;margin:22px 0 8px;color:var(--accent2)}
+  p{margin:8px 0}
+  code{background:var(--surface2);border:1px solid var(--border);border-radius:5px;
+    padding:1px 6px;font:13px/1.5 "SF Mono",ui-monospace,Menlo,monospace;color:#d7d9e6}
+  pre{background:var(--surface);border:1px solid var(--border);border-radius:12px;
+    padding:16px 18px;overflow:auto;margin:14px 0}
+  pre code{background:none;border:none;padding:0;font-size:12.5px;color:#cdd0df;white-space:pre}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13.5px}
+  th,td{border:1px solid var(--border);padding:8px 11px;text-align:left;vertical-align:top}
+  th{background:var(--surface2);color:var(--text);font-weight:600}
+  td{color:#cdd0df}
+  ul{margin:8px 0;padding-left:22px}li{margin:4px 0}
+  .grid{display:grid;grid-template-columns:1fr;gap:14px}
+  @media(min-width:760px){.grid{grid-template-columns:1fr 1fr}}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 18px}
+  .card h4{margin:0 0 6px;font-size:14px;color:var(--text)}
+  .card p{margin:0;color:var(--muted);font-size:13px}
+  .pill{display:inline-block;border-radius:6px;padding:1px 8px;font-size:11.5px;font-weight:700}
+  .swap-out{background:rgba(240,112,90,.14);color:var(--red);border:1px solid rgba(240,112,90,.3)}
+  .swap-in{background:rgba(78,201,122,.14);color:var(--green);border:1px solid rgba(78,201,122,.3)}
+  .sec{border-left:3px solid var(--accent);padding-left:14px;margin:14px 0}
+  .phase{display:flex;gap:12px;align-items:flex-start;margin:10px 0}
+  .phase .num{flex:none;width:26px;height:26px;border-radius:50%;background:var(--accent);
+    color:#fff;font-weight:700;font-size:13px;display:grid;place-items:center}
+  footer{padding:26px 32px;color:var(--muted);font-size:12.5px;text-align:center}
+  .note{background:var(--surface2);border:1px solid var(--border);border-left:3px solid var(--accent2);
+    border-radius:0 10px 10px 0;padding:12px 16px;margin:14px 0;font-size:13.5px;color:#cdd0df}
+</style>
+</head>
+<body>
+<header>
+  <h1>goldsmith</h1>
+  <div class="sub">App Store &amp; Google Play screenshot + preview generator — open, secure, framework-agnostic.</div>
+  <div class="chips">
+    <span class="chip"><b>Type:</b> New project (architectural)</span>
+    <span class="chip"><b>Date:</b> 2026-09-07</span>
+    <span class="chip"><b>Status:</b> Approved design — pre-implementation</span>
+    <span class="chip"><b>Repo:</b> Tools/goldsmith</span>
+    <span class="chip"><b>Stack:</b> TypeScript / Node 20+</span>
+    <span class="chip"><b>Engine:</b> Maestro (Apache-2.0)</span>
+  </div>
+</header>
+
+<nav>
+  <a href="#summary">Summary</a>
+  <a href="#goals">Goals</a>
+  <a href="#arch">Architecture</a>
+  <a href="#flow">Data flow</a>
+  <a href="#registry">Registries</a>
+  <a href="#security">Security</a>
+  <a href="#testing">Testing</a>
+  <a href="#license">Licensing</a>
+  <a href="#phasing">Phasing</a>
+</nav>
+
+<div class="wrap">
+
+<section id="summary">
+  <h2><span class="n">1</span> Summary</h2>
+  <p><b>goldsmith</b> generates App Store and Google Play <b>screenshots and preview videos</b> for
+  iOS and Android apps: it drives a real simulator/emulator through recorded flows, frames the captures
+  with device bezels, backgrounds and marketing copy, and validates output against each store's upload spec.</p>
+  <p>It is a ground-up reimplementation of the architecture pioneered by
+  <a href="https://github.com/kacperkapusciak/goldie">goldie</a> (MIT — ideas reused, no source copied),
+  with two deliberate departures:</p>
+  <div class="grid">
+    <div class="card">
+      <h4><span class="pill swap-out">SWAP OUT</span> argent</h4>
+      <p>goldie's engine ships <b>proprietary binaries</b> ("for project use only", redistribution
+      prohibited) — an un-auditable black box we can't secure.</p>
+    </div>
+    <div class="card">
+      <h4><span class="pill swap-in">SWAP IN</span> Maestro</h4>
+      <p>Fully <b>Apache-2.0</b>, framework-agnostic flow replay (RN / Flutter / native / Compose /
+      SwiftUI), works on release builds with no source. Auditable and pinnable.</p>
+    </div>
+  </div>
+  <h3>Non-goals (v1)</h3>
+  <ul>
+    <li>No portfolio/batch mode across many app configs (planned — §9).</li>
+    <li>No web-app screenshots.</li>
+    <li>No physical-device capture (simulators/emulators only — safety, §3).</li>
+    <li>No cloud/CI runner (local tool, CI-friendly).</li>
+  </ul>
+</section>
+
+<section id="goals">
+  <h2><span class="n">2</span> Goals &amp; success criteria</h2>
+  <table>
+    <tr><th>Goal</th><th>Verifiable criterion</th></tr>
+    <tr><td>Framework-agnostic capture</td><td>Drives a release build (RN/Flutter/native/Compose/SwiftUI) with no app source, via Maestro.</td></tr>
+    <tr><td>Correct store assets</td><td>Output dimensions match the spec table for every device; <code>verify</code> passes.</td></tr>
+    <tr><td>Android + iOS parity</td><td>Both platforms produce phone <b>and tablet</b> assets from shared config.</td></tr>
+    <tr><td>Fully open / auditable</td><td>Zero proprietary binaries; every dep source-readable + version-pinned.</td></tr>
+    <tr><td>No secret leakage</td><td>Refuses to read/emit keystores, signing creds, <code>local.properties</code>; guard unit-tested.</td></tr>
+    <tr><td>Config can't execute code</td><td>Declarative YAML validated by schema; no <code>eval</code>/<code>jiti</code>.</td></tr>
+    <tr><td>Deterministic captures</td><td>Two runs of the same flow on the same device → byte-identical screenshots.</td></tr>
+  </table>
+</section>
+
+<section id="arch">
+  <h2><span class="n">3</span> Architecture</h2>
+  <p>TypeScript / Node 20+. Single-purpose modules, each independently testable.</p>
+<pre><code>src/
+  config/    Load + validate declarative YAML config (Zod). No code eval.
+  engine/    Thin Maestro CLI wrapper: shell out, parse output.
+  device/    simctl (iOS) + adb/avd (Android): resolve, boot, status-bar
+             pin, appearance, keyboard/locale pin. Refuses physical devices.
+  capture/   Reinstall release build -> warm up -> run flows -> out/raw/.
+  render/    Canvas compositing: bezel + background + headline/subhead.
+  registry/  Data-driven DEVICE table (JSON): bezel art, geometry, sizes.
+  specs/     Data-driven STORE-SPEC table (JSON): Apple + Play, incl. tablets.
+  studio/    Static self-contained HTML export (NO server).
+  security/  secret-guard: path denylist + content scanner (cross-cutting).
+  cli/       Command dispatch + usage.</code></pre>
+  <h3>Commands</h3>
+<pre><code>goldsmith doctor    Preflight: toolchain, pinned Maestro + checksum, devices,
+                    flows exist, secret scan of config + resolved paths.
+goldsmith capture   Replay flows, save raw screenshots + clips.
+goldsmith frame     Composite raw screenshots into framed, captioned PNGs.
+goldsmith preview   Join raw clips into the preview video (per store spec).
+goldsmith verify    Check finished assets against the store spec table.
+goldsmith studio    Export the static out/studio.html preview.
+goldsmith all       doctor -> capture -> frame -> preview -> verify -> studio.
+goldsmith version   Print version.</code></pre>
+  <div class="note"><b>Determinism (verified in goldie's source):</b> reinstalling before capture wipes
+  app data so record-creating flows start from identical empty state; the marketing status bar is re-pinned
+  per capture with a short settle to dodge a half-applied status-bar race.</div>
+</section>
+
+<section id="flow">
+  <h2><span class="n">4</span> Data flow</h2>
+<pre><code>config.yaml
+   | (loadConfig + secret-guard path check)
+   v
+doctor  --- preflight gate: toolchain / Maestro checksum / devices / flows / secret scan
+   v
+capture (per device: boot -> reinstall RELEASE -> warm up -> flows -> out/raw/)
+   v
+frame   (composite -> out/screenshots/&lt;device&gt;/&lt;locale&gt;/)
+   v
+preview (join clips -> encode to store spec -> out/previews/&lt;device&gt;/&lt;locale&gt;/)
+   v
+verify  (assert every asset against specs/ table)
+   v
+studio  (inline everything -> out/studio.html, static)</code></pre>
+</section>
+
+<section id="registry">
+  <h2><span class="n">5</span> Data-driven registries <span style="font-size:13px;color:var(--muted)">— the goldie gap we close</span></h2>
+  <p>goldie hardcodes exactly two device keys. goldsmith externalizes this so coverage grows without code changes.</p>
+  <h3>Device registry — <code>registry/devices.json</code></h3>
+<pre><code>{
+  "iphone-6.9":        { platform:"ios", class:"phone",  native:{w:1320,h:2868}, bezel:"…iphone-17-pro.png" },
+  "ipad-13":           { platform:"ios", class:"tablet", native:{w:2064,h:2752}, bezel:"…ipad-pro-13.png" },
+  "android-phone":     { platform:"android", class:"phone",  avdDeviceNames:["pixel_10_pro","pixel_9_pro"] },
+  "android-tablet-10": { platform:"android", class:"tablet", avdDeviceNames:["pixel_tablet"] }
+}</code></pre>
+  <p style="color:var(--muted);font-size:13px">Exact sim names / AVD profiles / native sizes / bezel art confirmed
+  in Phase 2/3 against the installed toolchain — treated as data, not code.</p>
+  <h3>Store-spec table — <code>specs/stores.json</code></h3>
+  <ul>
+    <li><b>Apple:</b> iPhone 6.9" (1320×2868), iPad 13" screenshot + app-preview sizes; preview 15–30s, H.264, ~11 Mbps, ≤500 MB, no alpha.</li>
+    <li><b>Play:</b> phone (min side 320, max 3840, 9:16 or 16:9), <b>7" and 10" tablet slots</b>; no video upload (preview → YouTube link).</li>
+  </ul>
+  <div class="note">Numbers carry a "verified &lt;date&gt;" comment against Apple App Store Connect and Play Console docs — re-checkable.</div>
+</section>
+
+<section id="security">
+  <h2><span class="n">6</span> Security design <span style="font-size:13px;color:var(--muted)">— all four, built in</span></h2>
+
+  <div class="sec">
+    <h3>6.1 Supply chain / no black boxes</h3>
+    <ul>
+      <li>Exact version pins (no <code>^</code>/<code>~</code>); committed lockfile; <code>npm ci</code>.</li>
+      <li>Minimal deps: <code>@napi-rs/canvas</code>, <code>yaml</code>, <code>zod</code>, ffmpeg (pinned). No proprietary binaries.</li>
+      <li>Maestro pinned by version + <b>SHA256-verified</b>; <code>doctor</code> fails on drift.</li>
+      <li><code>SECURITY.md</code> + dependency-provenance note (dep · license · why).</li>
+    </ul>
+  </div>
+  <div class="sec">
+    <h3>6.2 Never leak secrets</h3>
+    <ul>
+      <li><b>Path denylist</b> (refuse to read): <code>*.jks</code>, <code>*.keystore</code>,
+      <code>keystore.properties</code>, <code>local.properties</code>, <code>google-services*.json</code>,
+      <code>.env*</code>, <code>*.pem</code>, <code>~/.ssh</code>, <code>~/.aws</code>.</li>
+      <li><b>Content scanner</b> over config + every output before write (high-entropy, key prefixes, PEM blocks).</li>
+      <li>Runs in <code>doctor</code> and again before any write/export; unit-tested with fake-key fixtures that MUST be blocked.</li>
+    </ul>
+  </div>
+  <div class="sec">
+    <h3>6.3 Studio hardening — solved by elimination</h3>
+    <p><b>No localhost server.</b> <code>studio</code> renders one self-contained <code>out/studio.html</code>:
+    assets inlined as data URIs, strict CSP meta, zero external fetch, no filesystem access. Removes goldie's
+    loopback / arbitrary-file-read / CSP surface by construction.</p>
+  </div>
+  <div class="sec">
+    <h3>6.4 Config is data, not code</h3>
+    <p>Config is <b>YAML</b> validated by <b>Zod</b> — no <code>eval</code>, no <code>jiti</code>. A hostile
+    config can only fail validation, never run code. Flows are Maestro YAML (already declarative).</p>
+  </div>
+</section>
+
+<section id="testing">
+  <h2><span class="n">7</span> Testing strategy</h2>
+  <h3>Unit</h3>
+  <ul>
+    <li><code>secret-guard</code>: fake-key fixtures blocked; safe paths allowed.</li>
+    <li><code>registry</code>/<code>specs</code>: every device resolves to a valid size; spec table consistent.</li>
+    <li><code>config</code>: rejects malformed YAML / unknown keys / injection attempts; accepts the example.</li>
+    <li><code>render</code>: composited PNG matches target size per device class.</li>
+  </ul>
+  <h3>Integration</h3>
+  <ul><li>Tiny sample app + 2 Maestro flows run <code>all</code> → correct-sized, alpha-free screenshots + spec-conformant preview.</li></ul>
+  <p><code>doctor</code> is itself a runnable CI self-check. A phase is "done" only when its tests pass and
+  <code>verify</code> is green on real output (eval-gated).</p>
+</section>
+
+<section id="license">
+  <h2><span class="n">8</span> Licensing &amp; attribution</h2>
+  <ul>
+    <li>Original code. <code>LICENSE</code>: MIT (or chosen at publish).</li>
+    <li><code>NOTICE</code> credits goldie (MIT — architecture) and Maestro (Apache-2.0 — engine, invoked as external CLI, not redistributed).</li>
+    <li>No goldie/argent source copied; no argent proprietary binaries used or redistributed.</li>
+    <li>Publish-ready hygiene from day one (no personal paths, README, <code>.gitignore</code> covering keystores/<code>.env</code>/<code>local.properties</code>, <code>repo-setup-sudarshan</code> before first push).</li>
+  </ul>
+</section>
+
+<section id="phasing">
+  <h2><span class="n">9</span> Phasing</h2>
+  <p>Each phase is independently testable and lands as its own small feature branch/PR.</p>
+  <div class="phase"><div class="num">1</div><div><b>Skeleton + safety</b> — repo hygiene, config schema + loader, secret-guard, doctor, device + spec registries, CLI dispatch. <i>Exit:</i> doctor runs, guard tests green.</div></div>
+  <div class="phase"><div class="num">2</div><div><b>Android pipeline</b> — capture → frame → preview → verify, phone + tablet. <i>Exit:</i> real assets pass verify.</div></div>
+  <div class="phase"><div class="num">3</div><div><b>iOS pipeline</b> — same for iPhone + iPad. <i>Exit:</i> real assets pass verify.</div></div>
+  <div class="phase"><div class="num">4</div><div><b>Static studio export</b> — out/studio.html. <i>Exit:</i> opens offline, no external requests, CSP enforced.</div></div>
+  <h3>Future (post-v1)</h3>
+  <ul><li>Portfolio/batch mode across many app configs (20+ apps), Android IME/autocorrect pinning parity, more device classes.</li></ul>
+</section>
+
+</div>
+<footer>
+  goldsmith design spec · generated 2026-09-07 · companion to
+  <code>2026-09-07-goldsmith-design.md</code> · engine: Maestro (Apache-2.0) · inspiration: goldie (MIT)
+</footer>
+</body>
+</html>

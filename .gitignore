@@ -1,0 +1,22 @@
+# Secrets — never commit
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+local.properties
+google-services*.json
+.env
+.env.*
+!.env.example
+*.pem
+
+# Node
+node_modules/
+dist/
+*.tsbuildinfo
+
+# goldsmith output
+out/
+
+# OS / editor
+.DS_Store
