@@ -1,0 +1,25 @@
+{
+  "name": "goldsmith",
+  "version": "0.0.1",
+  "description": "Open, secure App Store & Google Play screenshot and preview generator.",
+  "type": "module",
+  "bin": { "goldsmith": "dist/cli.js" },
+  "engines": { "node": ">=20.12.0" },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "build": "tsc -p tsconfig.json && node scripts/copy-data.mjs",
+    "dev": "tsx src/cli.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "yaml": "2.9.0",
+    "zod": "3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "20.14.15",
+    "tsx": "4.23.13",
+    "typescript": "5.9.3",
+    "vitest": "2.1.9"
+  }
+}
