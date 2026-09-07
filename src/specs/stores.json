@@ -1,0 +1,24 @@
+{
+  "appstore": {
+    "allowAlpha": false,
+    "preview": {
+      "fps": 30,
+      "minSeconds": 15,
+      "maxSeconds": 30,
+      "videoBitrate": "11M",
+      "maxBytes": 524288000,
+      "pixelFormat": "yuv420p"
+    }
+  },
+  "play": {
+    "allowAlpha": false,
+    "preview": {
+      "fps": 30,
+      "minSeconds": 15,
+      "maxSeconds": 30,
+      "videoBitrate": "11M",
+      "maxBytes": 0,
+      "pixelFormat": "yuv420p"
+    }
+  }
+}
