@@ -1,0 +1,10 @@
+goldsmith
+Copyright (c) 2026 SudarshanTechLabs
+
+This product's architecture is inspired by goldie
+(https://github.com/kacperkapusciak/goldie), licensed MIT. No goldie source
+code is included in this project.
+
+goldsmith drives apps via Maestro (https://github.com/mobile-dev-inc/maestro),
+licensed Apache-2.0. Maestro is invoked as an external CLI and is not
+redistributed here.

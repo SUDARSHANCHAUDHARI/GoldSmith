@@ -2,6 +2,7 @@
   "name": "goldsmith",
   "version": "0.0.1",
   "description": "Open, secure App Store & Google Play screenshot and preview generator.",
+  "license": "MIT",
   "type": "module",
   "bin": { "goldsmith": "dist/cli.js" },
   "engines": { "node": ">=20.12.0" },
