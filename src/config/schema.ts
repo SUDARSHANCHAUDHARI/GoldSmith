@@ -36,9 +36,21 @@ export const ConfigSchema = z
       .object({ appPath: z.string().min(1), applicationId: z.string().min(1) })
       .optional(),
     ios: z.object({ appPath: z.string().min(1), bundleId: z.string().min(1) }).optional(),
+    theme: z
+      .object({
+        background: z.string().default("linear-gradient(160deg,#E8F1FF,#FFFFFF)"),
+        headlineColor: z.string().default("#0E1B2A"),
+        subheadColor: z.string().default("#5A6A7D"),
+        fontFamily: z.string().optional(),
+        deviceWidthRatio: z.number().positive().max(1).default(0.82),
+        copyHeightRatio: z.number().positive().max(0.6).default(0.22),
+      })
+      .strict()
+      .default({}),
     scenes: z.array(z.union([screenshotScene, previewScene])).min(1),
   })
   .strict();
 
 export type RawConfig = z.infer<typeof ConfigSchema>;
 export type Scene = RawConfig["scenes"][number];
+export type Theme = RawConfig["theme"];

@@ -45,6 +45,13 @@ function cfg(): LoadedConfig {
     appearance: "light",
     flowsDir: join(dir, "flows"),
     outDir: join(dir, "out"),
+    theme: {
+      background: "#fff",
+      headlineColor: "#000",
+      subheadColor: "#333",
+      deviceWidthRatio: 0.82,
+      copyHeightRatio: 0.22,
+    },
     android: { appPath: join(dir, "app.apk"), applicationId: "com.x" },
     scenes: [
       { kind: "screenshot", id: "home", flow: "home" },

@@ -21,3 +21,11 @@ describe("loadConfig", () => {
     );
   });
 });
+
+describe("theme defaults", () => {
+  it("defaults the theme when omitted", () => {
+    const c = loadConfig(fx("valid.yaml"));
+    expect(c.theme.deviceWidthRatio).toBeGreaterThan(0);
+    expect(c.theme.headlineColor).toMatch(/^#/);
+  });
+});

@@ -11,6 +11,13 @@ const cfg: LoadedConfig = {
   appearance: "light",
   flowsDir: "/app/.maestro/flows",
   outDir: "/app/out",
+  theme: {
+    background: "#fff",
+    headlineColor: "#000",
+    subheadColor: "#333",
+    deviceWidthRatio: 0.82,
+    copyHeightRatio: 0.22,
+  },
   android: { appPath: "/app/app-release.apk", applicationId: "com.example.app" },
   scenes: [{ kind: "screenshot", id: "home", flow: "home" }],
 };

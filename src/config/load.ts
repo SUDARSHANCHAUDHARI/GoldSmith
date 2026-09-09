@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { parse } from "yaml";
-import { ConfigSchema, type Scene } from "./schema.js";
+import { ConfigSchema, type Scene, type Theme } from "./schema.js";
 import { assertSafePath, scanContent, SecretPathError } from "../security/secret-guard.js";
 
 export interface LoadedConfig {
@@ -12,6 +12,7 @@ export interface LoadedConfig {
   appearance: "light" | "dark";
   flowsDir: string;
   outDir: string;
+  theme: Theme;
   android?: { appPath: string; applicationId: string };
   ios?: { appPath: string; bundleId: string };
   scenes: Scene[];
@@ -61,6 +62,7 @@ export function loadConfig(path: string, opts: { overrideAppPath?: string } = {}
       appearance: cfg.appearance,
       flowsDir: resolve(root, cfg.flowsDir),
       outDir: resolve(root, cfg.outDir),
+      theme: cfg.theme,
       android,
       ios,
       scenes: cfg.scenes,
