@@ -24,3 +24,22 @@ export async function checkMaestro(run: RunFn, bin = "maestro") {
   const ok = res.code === 0 && version !== null;
   return { ok, version, pinned: MAESTRO_PINNED_VERSION, matches: version === MAESTRO_PINNED_VERSION };
 }
+
+export interface FlowResult {
+  ok: boolean;
+  output: string;
+}
+
+export function maestroFlowArgs(flowFile: string, udid: string): string[] {
+  return ["--device", udid, "test", flowFile];
+}
+
+export async function runFlow(
+  run: RunFn,
+  flowFile: string,
+  udid: string,
+  bin = "maestro",
+): Promise<FlowResult> {
+  const r = await run(bin, maestroFlowArgs(flowFile, udid), { env: { ...MAESTRO_SAFE_ENV } });
+  return { ok: r.code === 0, output: r.stdout + r.stderr };
+}
