@@ -11,14 +11,14 @@ const manifest: CaptureManifest = {
 };
 
 describe("verifyRaw", () => {
-  it("passes a positive, alpha-free android capture", () => {
+  it("passes a positive android capture", () => {
     const info = () => ({ width: 1080, height: 2400, hasAlpha: false });
     expect(verifyRaw(manifest, info)).toEqual([]);
   });
-  it("flags an alpha channel (Play forbids it)", () => {
+  it("allows alpha on a raw capture (framing flattens it later)", () => {
+    // adb screencap emits RGBA; the no-alpha rule is a framed-asset check.
     const info = () => ({ width: 1080, height: 2400, hasAlpha: true });
-    const issues = verifyRaw(manifest, info);
-    expect(issues.some((i) => /alpha/i.test(i.problem))).toBe(true);
+    expect(verifyRaw(manifest, info)).toEqual([]);
   });
   it("flags a zero-size capture", () => {
     const info = () => ({ width: 0, height: 0, hasAlpha: false });

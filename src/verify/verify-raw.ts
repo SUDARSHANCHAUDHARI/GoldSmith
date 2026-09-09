@@ -1,20 +1,24 @@
 import type { CaptureManifest } from "../capture/capture.js";
 import { pngInfo, type PngInfo } from "../util/image.js";
 import { getDevice } from "../registry/devices.js";
-import { specFor } from "../specs/stores.js";
 
 export interface VerifyIssue {
   file: string;
   problem: string;
 }
 
+// Raw captures are intermediate. `adb screencap` emits RGBA (with alpha); the
+// framing stage flattens each capture onto an opaque background, which removes
+// the alpha channel. So the store's "no alpha" rule is a FRAMED-asset check
+// (verify in the framing phase), not a raw-capture check. Here we only assert
+// the capture is non-empty and, where the device has a fixed native size,
+// matches it.
 export function verifyRaw(
   manifest: CaptureManifest,
   info: (p: string) => PngInfo = pngInfo,
 ): VerifyIssue[] {
   const issues: VerifyIssue[] = [];
   const device = getDevice(manifest.device);
-  const store = specFor(manifest.device);
 
   for (const shot of manifest.screenshots) {
     const png = info(shot.file);
@@ -27,9 +31,6 @@ export function verifyRaw(
         file: shot.file,
         problem: `is ${png.width}x${png.height}, expected native ${device.native.w}x${device.native.h}`,
       });
-    }
-    if (png.hasAlpha && !store.allowAlpha) {
-      issues.push({ file: shot.file, problem: "has an alpha channel; the store forbids it" });
     }
   }
   return issues;
