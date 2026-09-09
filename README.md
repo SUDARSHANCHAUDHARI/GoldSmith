@@ -11,10 +11,10 @@ the running app, not the UI toolkit.
 The driving engine is [Maestro](https://github.com/mobile-dev-inc/maestro)
 (Apache-2.0) — fully open and auditable, with no proprietary binaries.
 
-> **Status:** Phase 1 (foundation + safety). The pipeline stages
-> (capture → frame → preview → verify → studio) land in later phases. Today's
-> working surface is `goldsmith doctor` plus the config, security, registry and
-> engine-check core.
+> **Status:** Android capture + framing work end-to-end. `goldsmith all` drives
+> the app through its flows, captures screenshots, composites them into framed,
+> captioned, store-sized PNGs (screen-only framing — no device bezel art yet),
+> and verifies them. Preview video (ffmpeg) and iOS land in later phases.
 
 ## Requirements
 
@@ -35,6 +35,13 @@ npm run build
 ```bash
 # Preflight: toolchain, pinned Maestro, devices, referenced flows, secret scan
 node dist/cli.js doctor --config ./goldsmith.config.yaml
+
+# Full Android pipeline: capture -> frame -> verify
+node dist/cli.js all --config ./goldsmith.config.yaml
+# out/screenshots/<device>/<locale>/<scene>.png  (framed, store-sized, no alpha)
+
+# Or a single stage: capture | frame | verify
+node dist/cli.js frame --config ./goldsmith.config.yaml
 
 # During development (no build step)
 npm run dev -- doctor --config ./goldsmith.config.yaml

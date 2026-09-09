@@ -8,8 +8,11 @@ guarantees and the current known exceptions.
 ### 1. Supply chain — auditable, pinned, minimal
 - Every dependency is pinned to an EXACT version (no `^`/`~`). Installs use
   `npm ci` against the committed `package-lock.json`.
-- Runtime dependencies are minimal: `yaml` and `zod` only. Both are
-  source-readable; neither ships a proprietary binary.
+- Runtime dependencies are minimal: `yaml`, `zod`, and `@napi-rs/canvas`. All
+  are source-available and exactly pinned. `@napi-rs/canvas` is a native (N-API)
+  drawing library used only to composite framed screenshots — it does no network
+  or device I/O. The runtime dependency tree is audit-clean (`npm audit
+  --omit=dev` reports 0 vulnerabilities).
 - The app driver is **Maestro** (Apache-2.0), invoked as an external CLI. Its
   version is pinned (`2.10.0`) and checked by `goldsmith doctor`. No proprietary
   driving binaries are bundled (this is the deliberate departure from argent,
