@@ -20,3 +20,16 @@ out/
 
 # OS / editor
 .DS_Store
+.AppleDouble
+.LSOverride
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Claude / plugin config — personal, never commit
+.claude-plugin-config.json
+.claude/settings.local.json
+
+# Logs
+*.log
