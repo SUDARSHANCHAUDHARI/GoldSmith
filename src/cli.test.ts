@@ -13,3 +13,11 @@ describe("cli dispatch", () => {
     expect(await run(["frobnicate"])).toBe(1);
   });
 });
+
+describe("cli usage lists phase-2 commands", () => {
+  it("lists capture and verify in usage", async () => {
+    expect(await run(["help"])).toBe(0);
+    expect(USAGE).toMatch(/goldsmith capture/);
+    expect(USAGE).toMatch(/goldsmith verify/);
+  });
+});
