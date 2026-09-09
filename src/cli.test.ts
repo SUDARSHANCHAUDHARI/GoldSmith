@@ -21,3 +21,11 @@ describe("cli usage lists phase-2 commands", () => {
     expect(USAGE).toMatch(/goldsmith verify/);
   });
 });
+
+describe("cli usage lists framing commands", () => {
+  it("lists frame and all in usage", async () => {
+    await run(["help"]);
+    expect(USAGE).toMatch(/goldsmith frame/);
+    expect(USAGE).toMatch(/goldsmith all/);
+  });
+});
