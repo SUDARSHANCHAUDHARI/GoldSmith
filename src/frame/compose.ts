@@ -2,6 +2,7 @@ import { createCanvas, loadImage, GlobalFonts, type SKRSContext2D } from "@napi-
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { computeLayout } from "./layout.js";
+import { wrapLines } from "./wrap.js";
 import { pngEncodeRgb } from "../util/png-encode.js";
 import type { Theme } from "../config/schema.js";
 
@@ -88,16 +89,27 @@ export async function composeScreenshot(
   ctx.drawImage(img, L.screen.x, L.screen.y, L.screen.w, L.screen.h);
   ctx.restore();
 
+  // Wrap text to multiple lines rather than letting fillText's maxWidth
+  // horizontally squish a long headline onto one line.
   ctx.textAlign = "left";
+  const measure = (t: string) => ctx.measureText(t).width;
+  let cursorY = L.headline.y;
   if (text.headline) {
     ctx.fillStyle = theme.headlineColor;
     ctx.font = `700 ${L.headline.fontSize}px ${family}`;
-    ctx.fillText(text.headline, L.headline.x, L.headline.y, L.headline.maxWidth);
+    const lines = wrapLines(text.headline, L.headline.maxWidth, measure);
+    const lh = Math.round(L.headline.fontSize * 1.22);
+    lines.forEach((ln, i) => ctx.fillText(ln, L.headline.x, cursorY + i * lh));
+    cursorY += lines.length * lh + Math.round(L.headline.fontSize * 0.35);
   }
   if (text.subhead) {
     ctx.fillStyle = theme.subheadColor;
     ctx.font = `400 ${L.subhead.fontSize}px ${family}`;
-    ctx.fillText(text.subhead, L.subhead.x, L.subhead.y, L.subhead.maxWidth);
+    // Sit below the wrapped headline, but never above the default slot.
+    const subY = Math.max(cursorY, L.subhead.y);
+    const lines = wrapLines(text.subhead, L.subhead.maxWidth, measure);
+    const lh = Math.round(L.subhead.fontSize * 1.3);
+    lines.forEach((ln, i) => ctx.fillText(ln, L.subhead.x, subY + i * lh));
   }
 
   const { data } = ctx.getImageData(0, 0, size.w, size.h);
