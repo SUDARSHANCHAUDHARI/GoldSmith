@@ -26,19 +26,18 @@ export async function capture(
   runFlow: FlowRunner,
 ): Promise<CaptureManifest> {
   const spec = getDevice(deviceKey);
-  if (spec.platform !== "android") {
-    throw new Error(
-      `capture() supports only android in this phase; "${deviceKey}" is ${spec.platform}.`,
-    );
-  }
-  if (!cfg.android) throw new Error(`Device "${deviceKey}" needs the config's android block.`);
+  const app =
+    spec.platform === "android"
+      ? cfg.android && { path: cfg.android.appPath, id: cfg.android.applicationId }
+      : cfg.ios && { path: cfg.ios.appPath, id: cfg.ios.bundleId };
+  if (!app) throw new Error(`Device "${deviceKey}" needs the config's ${spec.platform} block.`);
 
   const udid = await ops.resolveUdid(deviceKey);
   const rawDir = join(cfg.outDir, "raw", deviceKey);
   mkdirSync(rawDir, { recursive: true });
 
   await ops.prepare(deviceKey, udid, cfg.appearance);
-  await ops.installApp(udid, cfg.android.appPath, cfg.android.applicationId);
+  await ops.installApp(udid, app.path, app.id);
 
   const manifest: CaptureManifest = {
     device: deviceKey,
