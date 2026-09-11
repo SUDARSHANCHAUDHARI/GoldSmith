@@ -29,3 +29,10 @@ describe("cli usage lists framing commands", () => {
     expect(USAGE).toMatch(/goldsmith all/);
   });
 });
+
+describe("cli usage lists preview", () => {
+  it("lists preview in usage", async () => {
+    await run(["help"]);
+    expect(USAGE).toMatch(/goldsmith preview/);
+  });
+});

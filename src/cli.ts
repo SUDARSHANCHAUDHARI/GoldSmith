@@ -10,8 +10,11 @@ import { AndroidDeviceOps } from "./device/android.js";
 import { capture } from "./capture/capture.js";
 import { frameDevice } from "./frame/frame.js";
 import { runFlow } from "./engine/maestro.js";
+import { probeVideo } from "./engine/ffmpeg.js";
+import { previewDevice } from "./preview/preview.js";
 import { verifyRaw } from "./verify/verify-raw.js";
 import { verifyFramed } from "./verify/verify-framed.js";
+import { verifyPreview } from "./verify/verify-preview.js";
 
 export const USAGE = `
 goldsmith - open, secure App Store & Play screenshots and previews
@@ -19,8 +22,9 @@ goldsmith - open, secure App Store & Play screenshots and previews
   goldsmith doctor    Preflight: toolchain, pinned Maestro, devices, flows, secrets
   goldsmith capture   Drive flows and save raw screenshots + a preview clip
   goldsmith frame     Composite raw screenshots into framed, captioned PNGs
-  goldsmith verify    Check captured + framed assets against the device spec
-  goldsmith all       capture -> frame -> verify
+  goldsmith preview   Encode the raw preview clip to a store-friendly video
+  goldsmith verify    Check captured + framed + preview assets against the spec
+  goldsmith all       capture -> frame -> preview -> verify
   goldsmith version   Print the version
   goldsmith help      Show this help
 
@@ -64,7 +68,20 @@ async function frameDevices(cfg: LoadedConfig): Promise<void> {
   }
 }
 
-function verifyDevices(cfg: LoadedConfig): boolean {
+async function previewDevices(cfg: LoadedConfig): Promise<void> {
+  for (const key of cfg.devices) {
+    if (!isAndroid(key)) {
+      console.log(`skip ${key} (iOS lands in Phase 3)`);
+      continue;
+    }
+    for (const loc of cfg.locales) {
+      const out = await previewDevice(cfg, key, loc);
+      console.log(out ? `encoded preview for ${key}/${loc}` : `no preview scene for ${key}`);
+    }
+  }
+}
+
+async function verifyDevices(cfg: LoadedConfig): Promise<boolean> {
   let ok = true;
   for (const key of cfg.devices) {
     const mf = join(cfg.outDir, "raw", key, "manifest.json");
@@ -80,16 +97,28 @@ function verifyDevices(cfg: LoadedConfig): boolean {
     }
     for (const loc of cfg.locales) {
       const fdir = join(cfg.outDir, "screenshots", key, loc);
-      if (!existsSync(fdir)) continue;
-      const files = readdirSync(fdir)
-        .filter((f) => f.endsWith(".png"))
-        .map((f) => join(fdir, f));
-      if (files.length === 0) continue;
-      const issues = verifyFramed(key, loc, files);
-      if (issues.length === 0) console.log(`ok    ${key}/${loc}: framed assets valid`);
-      else {
-        ok = false;
-        for (const i of issues) console.log(`FAIL  ${key}/${loc}: ${i.file} — ${i.problem}`);
+      if (existsSync(fdir)) {
+        const files = readdirSync(fdir)
+          .filter((f) => f.endsWith(".png"))
+          .map((f) => join(fdir, f));
+        if (files.length > 0) {
+          const issues = verifyFramed(key, loc, files);
+          if (issues.length === 0) console.log(`ok    ${key}/${loc}: framed assets valid`);
+          else {
+            ok = false;
+            for (const i of issues) console.log(`FAIL  ${key}/${loc}: ${i.file} — ${i.problem}`);
+          }
+        }
+      }
+      const pv = join(cfg.outDir, "previews", key, loc, "preview.mp4");
+      if (existsSync(pv)) {
+        const info = await probeVideo(runCommand, pv);
+        const issues = verifyPreview(key, info);
+        if (issues.length === 0) console.log(`ok    ${key}/${loc}: preview valid`);
+        else {
+          ok = false;
+          for (const i of issues) console.log(`FAIL  ${key}/${loc}: preview — ${i.problem}`);
+        }
       }
     }
   }
@@ -131,16 +160,22 @@ export async function run(argv: string[]): Promise<number> {
     return 0;
   }
 
+  if (command === "preview") {
+    await previewDevices(loadConfig(cfgPath()));
+    return 0;
+  }
+
   if (command === "verify") {
-    return verifyDevices(loadConfig(cfgPath())) ? 0 : 1;
+    return (await verifyDevices(loadConfig(cfgPath()))) ? 0 : 1;
   }
 
   if (command === "all") {
     const cfg = loadConfig(cfgPath());
     await captureDevices(cfg);
     await frameDevices(cfg);
+    await previewDevices(cfg);
     console.log("\nverify");
-    return verifyDevices(cfg) ? 0 : 1;
+    return (await verifyDevices(cfg)) ? 0 : 1;
   }
 
   console.error(`Unknown command "${command}"\n${USAGE}`);
