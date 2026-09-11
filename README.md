@@ -14,9 +14,10 @@ The driving engine is [Maestro](https://github.com/mobile-dev-inc/maestro)
 > **Status:** The full pipeline works end-to-end on **Android and iOS**.
 > `goldsmith all` drives the app through its flows (Maestro), captures screenshots
 > (`adb` / `simctl`), composites them into framed, captioned, store-sized PNGs
-> (screen-only framing — no device bezel art yet), encodes the recorded preview
-> into an H.264/yuv420p clip (system `ffmpeg`, App Store duration/size bounds
-> enforced), and verifies everything. iOS capture is simulator-only.
+> (a neutral vector device bezel with bundled Inter type, or `theme.frameStyle:
+> screen-only`), encodes the recorded preview into an H.264/yuv420p clip (system
+> `ffmpeg`, App Store duration/size bounds enforced), and verifies everything.
+> iOS capture is simulator-only.
 
 ## Requirements
 

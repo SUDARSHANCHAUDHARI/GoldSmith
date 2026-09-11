@@ -6,6 +6,13 @@ appearance: light
 flowsDir: .maestro/flows      # Maestro YAML flows live here
 outDir: out
 
+# theme is optional; these are the defaults.
+theme:
+  background: "linear-gradient(160deg,#E8F1FF,#FFFFFF)"
+  headlineColor: "#0E1B2A"
+  subheadColor: "#5A6A7D"
+  frameStyle: bezel           # bezel (neutral device frame) | screen-only
+
 android:
   appPath: ./app/build/outputs/apk/prod/release/app-prod-release.apk
   applicationId: com.example.app

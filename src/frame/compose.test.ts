@@ -41,3 +41,16 @@ describe("composeScreenshot", () => {
     expect(info.hasAlpha).toBe(false);
   });
 });
+
+describe("frameStyle", () => {
+  it("renders screen-only without a bezel, still RGB at size", async () => {
+    const buf = await composeScreenshot(raw, { w: 1080, h: 1920 }, { ...theme, frameStyle: "screen-only" }, {
+      headline: "No frame",
+    });
+    const out = join(dir, "screenonly.png");
+    writeFileSync(out, buf);
+    const info = pngInfo(out);
+    expect(info.width).toBe(1080);
+    expect(info.hasAlpha).toBe(false);
+  });
+});

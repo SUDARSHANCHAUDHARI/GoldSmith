@@ -42,6 +42,7 @@ export const ConfigSchema = z
         headlineColor: z.string().default("#0E1B2A"),
         subheadColor: z.string().default("#5A6A7D"),
         fontFamily: z.string().optional(),
+        frameStyle: z.enum(["bezel", "screen-only"]).optional(),
         deviceWidthRatio: z.number().positive().max(1).default(0.82),
         copyHeightRatio: z.number().positive().max(0.6).default(0.22),
       })
