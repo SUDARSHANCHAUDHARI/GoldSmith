@@ -50,3 +50,18 @@ describe("doctor", () => {
     expect(r.checks.find((c) => c.name.toLowerCase().includes("maestro"))?.ok).toBe(false);
   });
 });
+
+describe("doctor ffmpeg check", () => {
+  it("passes when ffmpeg -version exits 0", async () => {
+    const r = await doctor(cfg, { run: okRun, exists: () => true, nodeVersion: "20.12.0" });
+    expect(r.checks.find((c) => c.name === "ffmpeg")?.ok).toBe(true);
+  });
+  it("fails when ffmpeg is absent", async () => {
+    const run = async (cmd: string): Promise<ExecResult> =>
+      cmd === "ffmpeg"
+        ? { code: 127, stdout: "", stderr: "" }
+        : { code: 0, stdout: "2.10.0", stderr: "" };
+    const r = await doctor(cfg, { run, exists: () => true, nodeVersion: "20.12.0" });
+    expect(r.checks.find((c) => c.name === "ffmpeg")?.ok).toBe(false);
+  });
+});

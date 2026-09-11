@@ -58,6 +58,13 @@ export async function doctor(cfg: LoadedConfig, env: DoctorEnv): Promise<DoctorR
     detail: m.version ? `${m.version} (pinned ${m.pinned})` : "maestro not found",
   });
 
+  const ff = await env.run("ffmpeg", ["-version"]);
+  checks.push({
+    name: "ffmpeg",
+    ok: ff.code === 0,
+    detail: ff.code === 0 ? "present" : "ffmpeg not found (needed for preview encode)",
+  });
+
   for (const flow of flowsOf(cfg)) {
     const f = flowFileFor(cfg, flow);
     checks.push({ name: `flow ${flow}`, ok: env.exists(f), detail: f });
