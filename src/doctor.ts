@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import type { LoadedConfig } from "./config/load.js";
 import { checkMaestro, type RunFn } from "./engine/maestro.js";
+import { getDevice } from "./registry/devices.js";
 import { NODE_MIN } from "./version.js";
 
 export interface DoctorCheck {
@@ -64,6 +65,15 @@ export async function doctor(cfg: LoadedConfig, env: DoctorEnv): Promise<DoctorR
     ok: ff.code === 0,
     detail: ff.code === 0 ? "present" : "ffmpeg not found (needed for preview encode)",
   });
+
+  if (cfg.devices.some((d) => getDevice(d).platform === "ios")) {
+    const sc = await env.run("xcrun", ["simctl", "help"]);
+    checks.push({
+      name: "simctl",
+      ok: sc.code === 0,
+      detail: sc.code === 0 ? "present" : "xcrun simctl not found (needed for iOS capture)",
+    });
+  }
 
   for (const flow of flowsOf(cfg)) {
     const f = flowFileFor(cfg, flow);

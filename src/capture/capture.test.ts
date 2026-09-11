@@ -83,9 +83,22 @@ describe("capture (android)", () => {
     await expect(capture(cfg(), "android-phone", ops, runFlow)).rejects.toThrow(/home/);
   });
 
-  it("refuses an iOS device in this phase", async () => {
+  it("captures an iOS device using the ios app block", async () => {
+    const ops = new FakeOps();
+    const iosCfg: LoadedConfig = {
+      ...cfg(),
+      devices: ["iphone-6.9"],
+      ios: { appPath: join(dir, "App.app"), bundleId: "com.x" },
+    };
+    const m = await capture(iosCfg, "iphone-6.9", ops, async () => ({ ok: true, output: "" }));
+    expect(ops.installed).toBe(true);
+    expect(m.screenshots).toHaveLength(1);
+  });
+
+  it("throws when the ios block is missing for an ios device", async () => {
+    const noIos: LoadedConfig = { ...cfg(), devices: ["iphone-6.9"], ios: undefined };
     await expect(
-      capture(cfg(), "iphone-6.9", new FakeOps(), async () => ({ ok: true, output: "" })),
-    ).rejects.toThrow(/android/i);
+      capture(noIos, "iphone-6.9", new FakeOps(), async () => ({ ok: true, output: "" })),
+    ).rejects.toThrow(/ios block/i);
   });
 });

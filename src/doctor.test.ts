@@ -65,3 +65,19 @@ describe("doctor ffmpeg check", () => {
     expect(r.checks.find((c) => c.name === "ffmpeg")?.ok).toBe(false);
   });
 });
+
+describe("doctor simctl check (iOS only)", () => {
+  const iosCfg: LoadedConfig = {
+    ...cfg,
+    devices: ["iphone-6.9"],
+    ios: { appPath: "/app/App.app", bundleId: "com.example.app" },
+  };
+  it("adds no simctl check for an android-only config", async () => {
+    const r = await doctor(cfg, { run: okRun, exists: () => true, nodeVersion: "20.12.0" });
+    expect(r.checks.find((c) => c.name === "simctl")).toBeUndefined();
+  });
+  it("adds a simctl check when an iOS device is targeted", async () => {
+    const r = await doctor(iosCfg, { run: okRun, exists: () => true, nodeVersion: "20.12.0" });
+    expect(r.checks.find((c) => c.name === "simctl")?.ok).toBe(true);
+  });
+});
