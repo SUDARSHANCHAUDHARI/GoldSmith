@@ -11,15 +11,17 @@ the running app, not the UI toolkit.
 The driving engine is [Maestro](https://github.com/mobile-dev-inc/maestro)
 (Apache-2.0) — fully open and auditable, with no proprietary binaries.
 
-> **Status:** Android capture + framing work end-to-end. `goldsmith all` drives
+> **Status:** The full Android pipeline works end-to-end. `goldsmith all` drives
 > the app through its flows, captures screenshots, composites them into framed,
 > captioned, store-sized PNGs (screen-only framing — no device bezel art yet),
-> and verifies them. Preview video (ffmpeg) and iOS land in later phases.
+> encodes the recorded preview into an H.264/yuv420p clip (system `ffmpeg`), and
+> verifies everything. iOS lands in a later phase.
 
 ## Requirements
 
 - Node ≥ 20.12
 - Maestro `2.10.0` on `PATH` (pinned; `doctor` verifies the version)
+- `ffmpeg` + `ffprobe` on `PATH` (for preview encode/verify; `doctor` checks `ffmpeg`)
 - Android: Android SDK (`adb`, an emulator/AVD), a release `.apk`
 - iOS: Xcode simulators, a release `.app` (later phases)
 
