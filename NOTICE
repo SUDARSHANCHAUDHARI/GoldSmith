@@ -8,3 +8,6 @@ code is included in this project.
 goldsmith drives apps via Maestro (https://github.com/mobile-dev-inc/maestro),
 licensed Apache-2.0. Maestro is invoked as an external CLI and is not
 redistributed here.
+
+This project bundles the Inter typeface (https://github.com/rsms/inter),
+licensed under the SIL Open Font License 1.1. See assets/fonts/Inter-OFL.txt.
