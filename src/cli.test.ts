@@ -59,3 +59,10 @@ describe("cli stages", () => {
     expect(STAGES).toContain("doctor");
   });
 });
+
+describe("cli portfolio usage", () => {
+  it("lists portfolio in usage", async () => {
+    await run(["help"]);
+    expect(USAGE).toMatch(/goldsmith portfolio/);
+  });
+});

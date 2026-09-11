@@ -3,6 +3,8 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSy
 import { dirname, join, resolve } from "node:path";
 import { PACKAGE_VERSION } from "./version.js";
 import { scaffoldFiles, writeScaffold } from "./init/init.js";
+import { parsePortfolio } from "./portfolio/manifest.js";
+import { runPortfolio } from "./portfolio/run.js";
 import { loadConfig, type LoadedConfig } from "./config/load.js";
 import { doctor } from "./doctor.js";
 import { runCommand } from "./util/exec.js";
@@ -29,6 +31,7 @@ goldsmith - open, secure App Store & Play screenshots and previews
   goldsmith preview   Encode the raw preview clip to a store-friendly video
   goldsmith verify    Check captured + framed + preview assets against the spec
   goldsmith all       capture -> frame -> preview -> verify
+  goldsmith portfolio Run a stage across many app configs (--manifest <path>)
   goldsmith version   Print the version
   goldsmith help      Show this help
 
@@ -184,6 +187,22 @@ export async function run(argv: string[]): Promise<number> {
       "\nNext: edit goldsmith.config.yaml + .maestro/flows/home.yaml, then run: goldsmith doctor",
     );
     return 0;
+  }
+
+  if (command === "portfolio") {
+    const stage = (argv[1] && STAGES.includes(argv[1] as Stage) ? argv[1] : "all") as Stage;
+    const manifestPath = resolve(process.cwd(), opt(argv, "manifest") ?? "goldsmith.portfolio.yaml");
+    const apps = parsePortfolio(readFileSync(manifestPath, "utf8"), manifestPath);
+    const { results, ok } = await runPortfolio(apps, async (app) => {
+      console.log(`\n=== ${app.name} ===`);
+      return runStage(loadConfig(app.config), stage);
+    });
+    console.log("\n— portfolio summary —");
+    for (const r of results) {
+      console.log(`${r.ok ? "ok  " : "FAIL"}  ${r.name}${r.error ? ` — ${r.error}` : ""}`);
+    }
+    console.log(`${results.filter((r) => r.ok).length}/${results.length} apps ok`);
+    return ok ? 0 : 1;
   }
 
   const cfgPath = () => resolve(process.cwd(), opt(argv, "config") ?? "goldsmith.config.yaml");
