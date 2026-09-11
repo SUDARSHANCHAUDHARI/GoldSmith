@@ -117,6 +117,44 @@ async function verifyDevices(cfg: LoadedConfig): Promise<boolean> {
   return ok;
 }
 
+export type Stage = "doctor" | "capture" | "frame" | "preview" | "verify" | "all";
+export const STAGES: Stage[] = ["doctor", "capture", "frame", "preview", "verify", "all"];
+
+/** Run one pipeline stage for a single config; returns whether it passed. */
+export async function runStage(cfg: LoadedConfig, stage: Stage): Promise<boolean> {
+  switch (stage) {
+    case "doctor": {
+      const report = await doctor(cfg, {
+        run: runCommand,
+        exists: existsSync,
+        nodeVersion: process.versions.node,
+      });
+      for (const c of report.checks) {
+        console.log(`${c.ok ? "ok  " : "FAIL"}  ${c.name}: ${c.detail}`);
+      }
+      console.log(report.ok ? "doctor: all checks passed" : "doctor: some checks failed");
+      return report.ok;
+    }
+    case "capture":
+      await captureDevices(cfg);
+      return true;
+    case "frame":
+      await frameDevices(cfg);
+      return true;
+    case "preview":
+      await previewDevices(cfg);
+      return true;
+    case "verify":
+      return verifyDevices(cfg);
+    case "all":
+      await captureDevices(cfg);
+      await frameDevices(cfg);
+      await previewDevices(cfg);
+      console.log("\nverify");
+      return verifyDevices(cfg);
+  }
+}
+
 export async function run(argv: string[]): Promise<number> {
   const command = argv[0];
   if (!command || command === "help" || command === "--help") {
@@ -150,44 +188,8 @@ export async function run(argv: string[]): Promise<number> {
 
   const cfgPath = () => resolve(process.cwd(), opt(argv, "config") ?? "goldsmith.config.yaml");
 
-  if (command === "doctor") {
-    const cfg = loadConfig(cfgPath());
-    const report = await doctor(cfg, {
-      run: runCommand,
-      exists: existsSync,
-      nodeVersion: process.versions.node,
-    });
-    for (const c of report.checks) console.log(`${c.ok ? "ok  " : "FAIL"}  ${c.name}: ${c.detail}`);
-    console.log(report.ok ? "\ndoctor: all checks passed" : "\ndoctor: some checks failed");
-    return report.ok ? 0 : 1;
-  }
-
-  if (command === "capture") {
-    await captureDevices(loadConfig(cfgPath()));
-    return 0;
-  }
-
-  if (command === "frame") {
-    await frameDevices(loadConfig(cfgPath()));
-    return 0;
-  }
-
-  if (command === "preview") {
-    await previewDevices(loadConfig(cfgPath()));
-    return 0;
-  }
-
-  if (command === "verify") {
-    return (await verifyDevices(loadConfig(cfgPath()))) ? 0 : 1;
-  }
-
-  if (command === "all") {
-    const cfg = loadConfig(cfgPath());
-    await captureDevices(cfg);
-    await frameDevices(cfg);
-    await previewDevices(cfg);
-    console.log("\nverify");
-    return (await verifyDevices(cfg)) ? 0 : 1;
+  if (STAGES.includes(command as Stage)) {
+    return (await runStage(loadConfig(cfgPath()), command as Stage)) ? 0 : 1;
   }
 
   console.error(`Unknown command "${command}"\n${USAGE}`);

@@ -51,3 +51,11 @@ describe("cli init", () => {
     expect(USAGE).toMatch(/goldsmith init/);
   });
 });
+
+import { STAGES } from "./cli.js";
+describe("cli stages", () => {
+  it("exposes the pipeline stages", () => {
+    expect(STAGES).toContain("all");
+    expect(STAGES).toContain("doctor");
+  });
+});
