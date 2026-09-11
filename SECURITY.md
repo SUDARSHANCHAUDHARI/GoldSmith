@@ -43,13 +43,9 @@ guarantees and the current known exceptions.
 
 ## Known exceptions
 
-- **Dev-only `npm audit` findings.** The test toolchain (`vitest` → `vite` →
-  `esbuild`, and `tsx`) carries advisories that npm rolls up to high/critical.
-  These are **dev dependencies only** — they are absent from the runtime
-  dependency tree (`npm ls --omit=dev` is clean) — and the underlying advisories
-  (Vite dev-server / Vitest UI server) require running services goldsmith never
-  starts. Fully clearing them requires a breaking `vitest` 3.x upgrade, tracked
-  as separate hygiene work. The shipped runtime (`yaml`, `zod`) is audit-clean.
+None at present. `npm audit` reports **0 vulnerabilities** across the whole
+dependency tree (runtime and dev). The test toolchain was upgraded to
+`vitest` 5 to clear the earlier dev-only Vite/esbuild advisories.
 
 ## Reporting
 
