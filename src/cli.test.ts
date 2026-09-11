@@ -44,3 +44,10 @@ describe("cli no longer hard-skips iOS", () => {
     expect(src).not.toMatch(/iOS lands in Phase 3/);
   });
 });
+
+describe("cli init", () => {
+  it("lists init in usage", async () => {
+    await run(["help"]);
+    expect(USAGE).toMatch(/goldsmith init/);
+  });
+});

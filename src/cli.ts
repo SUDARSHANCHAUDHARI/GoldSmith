@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { PACKAGE_VERSION } from "./version.js";
+import { scaffoldFiles, writeScaffold } from "./init/init.js";
 import { loadConfig, type LoadedConfig } from "./config/load.js";
 import { doctor } from "./doctor.js";
 import { runCommand } from "./util/exec.js";
@@ -21,6 +22,7 @@ import { verifyPreview } from "./verify/verify-preview.js";
 export const USAGE = `
 goldsmith - open, secure App Store & Play screenshots and previews
 
+  goldsmith init      Scaffold goldsmith.config.yaml + a starter Maestro flow
   goldsmith doctor    Preflight: toolchain, pinned Maestro, devices, flows, secrets
   goldsmith capture   Drive flows and save raw screenshots + a preview clip
   goldsmith frame     Composite raw screenshots into framed, captioned PNGs
@@ -123,6 +125,26 @@ export async function run(argv: string[]): Promise<number> {
   }
   if (command === "version" || command === "-v" || command === "--version") {
     console.log(PACKAGE_VERSION);
+    return 0;
+  }
+
+  if (command === "init") {
+    const files = scaffoldFiles({
+      appId: opt(argv, "app-id"),
+      androidAppPath: opt(argv, "android-app"),
+    });
+    const res = writeScaffold(process.cwd(), files, argv.includes("--force"), {
+      exists: existsSync,
+      write: (p, c) => {
+        mkdirSync(dirname(p), { recursive: true });
+        writeFileSync(p, c);
+      },
+    });
+    for (const w of res.written) console.log(`created  ${w}`);
+    for (const s of res.skipped) console.log(`skipped  ${s} (exists; --force to overwrite)`);
+    console.log(
+      "\nNext: edit goldsmith.config.yaml + .maestro/flows/home.yaml, then run: goldsmith doctor",
+    );
     return 0;
   }
 
