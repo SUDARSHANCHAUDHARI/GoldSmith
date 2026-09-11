@@ -36,3 +36,11 @@ describe("cli usage lists preview", () => {
     expect(USAGE).toMatch(/goldsmith preview/);
   });
 });
+
+describe("cli no longer hard-skips iOS", () => {
+  it("has removed the 'iOS lands in Phase 3' skip", async () => {
+    const fs = await import("node:fs");
+    const src = fs.readFileSync(new URL("./cli.ts", import.meta.url), "utf8");
+    expect(src).not.toMatch(/iOS lands in Phase 3/);
+  });
+});

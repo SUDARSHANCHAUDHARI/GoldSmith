@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { PACKAGE_VERSION } from "./version.js";
 import { loadConfig, type LoadedConfig } from "./config/load.js";
@@ -7,6 +7,8 @@ import { doctor } from "./doctor.js";
 import { runCommand } from "./util/exec.js";
 import { getDevice } from "./registry/devices.js";
 import { AndroidDeviceOps } from "./device/android.js";
+import { IosDeviceOps } from "./device/ios.js";
+import type { DeviceOps } from "./device/ops.js";
 import { capture } from "./capture/capture.js";
 import { frameDevice } from "./frame/frame.js";
 import { runFlow } from "./engine/maestro.js";
@@ -37,17 +39,13 @@ function opt(argv: string[], name: string): string | undefined {
   return i === -1 ? undefined : argv[i + 1];
 }
 
-function isAndroid(key: string): boolean {
-  return getDevice(key).platform === "android";
+function opsFor(key: string): DeviceOps {
+  return getDevice(key).platform === "android" ? new AndroidDeviceOps() : new IosDeviceOps();
 }
 
 async function captureDevices(cfg: LoadedConfig): Promise<void> {
-  const ops = new AndroidDeviceOps();
   for (const key of cfg.devices) {
-    if (!isAndroid(key)) {
-      console.log(`skip ${key} (iOS lands in Phase 3)`);
-      continue;
-    }
+    const ops = opsFor(key);
     const m = await capture(cfg, key, ops, (flowFile, udid) => runFlow(runCommand, flowFile, udid));
     console.log(
       `captured ${m.screenshots.length} screenshot(s)${m.preview ? " + preview" : ""} for ${key}`,
@@ -57,10 +55,6 @@ async function captureDevices(cfg: LoadedConfig): Promise<void> {
 
 async function frameDevices(cfg: LoadedConfig): Promise<void> {
   for (const key of cfg.devices) {
-    if (!isAndroid(key)) {
-      console.log(`skip ${key} (iOS lands in Phase 3)`);
-      continue;
-    }
     for (const loc of cfg.locales) {
       const out = await frameDevice(cfg, key, loc);
       console.log(`framed ${out.length} screenshot(s) for ${key}/${loc}`);
@@ -70,10 +64,6 @@ async function frameDevices(cfg: LoadedConfig): Promise<void> {
 
 async function previewDevices(cfg: LoadedConfig): Promise<void> {
   for (const key of cfg.devices) {
-    if (!isAndroid(key)) {
-      console.log(`skip ${key} (iOS lands in Phase 3)`);
-      continue;
-    }
     for (const loc of cfg.locales) {
       const out = await previewDevice(cfg, key, loc);
       console.log(out ? `encoded preview for ${key}/${loc}` : `no preview scene for ${key}`);
@@ -113,7 +103,7 @@ async function verifyDevices(cfg: LoadedConfig): Promise<boolean> {
       const pv = join(cfg.outDir, "previews", key, loc, "preview.mp4");
       if (existsSync(pv)) {
         const info = await probeVideo(runCommand, pv);
-        const issues = verifyPreview(key, info);
+        const issues = verifyPreview(key, info, statSync(pv).size);
         if (issues.length === 0) console.log(`ok    ${key}/${loc}: preview valid`);
         else {
           ok = false;
