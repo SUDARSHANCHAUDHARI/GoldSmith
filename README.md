@@ -37,6 +37,9 @@ npm run build
 ## Usage
 
 ```bash
+# Scaffold goldsmith.config.yaml + a starter Maestro flow (run in the app repo)
+node dist/cli.js init --app-id com.example.app
+
 # Preflight: toolchain, pinned Maestro, devices, referenced flows, secret scan
 node dist/cli.js doctor --config ./goldsmith.config.yaml
 
