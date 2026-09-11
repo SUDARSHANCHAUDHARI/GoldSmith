@@ -54,6 +54,26 @@ node dist/cli.js frame --config ./goldsmith.config.yaml
 npm run dev -- doctor --config ./goldsmith.config.yaml
 ```
 
+## Portfolio mode
+
+Run a stage across many apps from one manifest — a broken app never aborts the
+batch; a summary reports each app's result.
+
+```yaml
+# goldsmith.portfolio.yaml — paths resolve against this file
+apps:
+  - name: HydraTrack
+    config: ../HydraTrack/goldsmith.config.yaml
+  - name: SoFarYetSoClose
+    config: ../SoFarYetSoClose/goldsmith.config.yaml
+```
+
+```bash
+node dist/cli.js portfolio doctor --manifest ./goldsmith.portfolio.yaml
+node dist/cli.js portfolio all    --manifest ./goldsmith.portfolio.yaml
+# stage is any of: doctor | capture | frame | preview | verify | all (default all)
+```
+
 ## Configuration
 
 Config is declarative YAML (never executable). See

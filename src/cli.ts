@@ -3,6 +3,8 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSy
 import { dirname, join, resolve } from "node:path";
 import { PACKAGE_VERSION } from "./version.js";
 import { scaffoldFiles, writeScaffold } from "./init/init.js";
+import { parsePortfolio } from "./portfolio/manifest.js";
+import { runPortfolio } from "./portfolio/run.js";
 import { loadConfig, type LoadedConfig } from "./config/load.js";
 import { doctor } from "./doctor.js";
 import { runCommand } from "./util/exec.js";
@@ -29,6 +31,7 @@ goldsmith - open, secure App Store & Play screenshots and previews
   goldsmith preview   Encode the raw preview clip to a store-friendly video
   goldsmith verify    Check captured + framed + preview assets against the spec
   goldsmith all       capture -> frame -> preview -> verify
+  goldsmith portfolio Run a stage across many app configs (--manifest <path>)
   goldsmith version   Print the version
   goldsmith help      Show this help
 
@@ -117,6 +120,44 @@ async function verifyDevices(cfg: LoadedConfig): Promise<boolean> {
   return ok;
 }
 
+export type Stage = "doctor" | "capture" | "frame" | "preview" | "verify" | "all";
+export const STAGES: Stage[] = ["doctor", "capture", "frame", "preview", "verify", "all"];
+
+/** Run one pipeline stage for a single config; returns whether it passed. */
+export async function runStage(cfg: LoadedConfig, stage: Stage): Promise<boolean> {
+  switch (stage) {
+    case "doctor": {
+      const report = await doctor(cfg, {
+        run: runCommand,
+        exists: existsSync,
+        nodeVersion: process.versions.node,
+      });
+      for (const c of report.checks) {
+        console.log(`${c.ok ? "ok  " : "FAIL"}  ${c.name}: ${c.detail}`);
+      }
+      console.log(report.ok ? "doctor: all checks passed" : "doctor: some checks failed");
+      return report.ok;
+    }
+    case "capture":
+      await captureDevices(cfg);
+      return true;
+    case "frame":
+      await frameDevices(cfg);
+      return true;
+    case "preview":
+      await previewDevices(cfg);
+      return true;
+    case "verify":
+      return verifyDevices(cfg);
+    case "all":
+      await captureDevices(cfg);
+      await frameDevices(cfg);
+      await previewDevices(cfg);
+      console.log("\nverify");
+      return verifyDevices(cfg);
+  }
+}
+
 export async function run(argv: string[]): Promise<number> {
   const command = argv[0];
   if (!command || command === "help" || command === "--help") {
@@ -148,46 +189,26 @@ export async function run(argv: string[]): Promise<number> {
     return 0;
   }
 
+  if (command === "portfolio") {
+    const stage = (argv[1] && STAGES.includes(argv[1] as Stage) ? argv[1] : "all") as Stage;
+    const manifestPath = resolve(process.cwd(), opt(argv, "manifest") ?? "goldsmith.portfolio.yaml");
+    const apps = parsePortfolio(readFileSync(manifestPath, "utf8"), manifestPath);
+    const { results, ok } = await runPortfolio(apps, async (app) => {
+      console.log(`\n=== ${app.name} ===`);
+      return runStage(loadConfig(app.config), stage);
+    });
+    console.log("\n— portfolio summary —");
+    for (const r of results) {
+      console.log(`${r.ok ? "ok  " : "FAIL"}  ${r.name}${r.error ? ` — ${r.error}` : ""}`);
+    }
+    console.log(`${results.filter((r) => r.ok).length}/${results.length} apps ok`);
+    return ok ? 0 : 1;
+  }
+
   const cfgPath = () => resolve(process.cwd(), opt(argv, "config") ?? "goldsmith.config.yaml");
 
-  if (command === "doctor") {
-    const cfg = loadConfig(cfgPath());
-    const report = await doctor(cfg, {
-      run: runCommand,
-      exists: existsSync,
-      nodeVersion: process.versions.node,
-    });
-    for (const c of report.checks) console.log(`${c.ok ? "ok  " : "FAIL"}  ${c.name}: ${c.detail}`);
-    console.log(report.ok ? "\ndoctor: all checks passed" : "\ndoctor: some checks failed");
-    return report.ok ? 0 : 1;
-  }
-
-  if (command === "capture") {
-    await captureDevices(loadConfig(cfgPath()));
-    return 0;
-  }
-
-  if (command === "frame") {
-    await frameDevices(loadConfig(cfgPath()));
-    return 0;
-  }
-
-  if (command === "preview") {
-    await previewDevices(loadConfig(cfgPath()));
-    return 0;
-  }
-
-  if (command === "verify") {
-    return (await verifyDevices(loadConfig(cfgPath()))) ? 0 : 1;
-  }
-
-  if (command === "all") {
-    const cfg = loadConfig(cfgPath());
-    await captureDevices(cfg);
-    await frameDevices(cfg);
-    await previewDevices(cfg);
-    console.log("\nverify");
-    return (await verifyDevices(cfg)) ? 0 : 1;
+  if (STAGES.includes(command as Stage)) {
+    return (await runStage(loadConfig(cfgPath()), command as Stage)) ? 0 : 1;
   }
 
   console.error(`Unknown command "${command}"\n${USAGE}`);
