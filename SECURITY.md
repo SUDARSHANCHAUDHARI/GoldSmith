@@ -28,8 +28,12 @@ guarantees and the current known exceptions.
   `.env.example`), `*.pem`, and anything under `~/.ssh` or `~/.aws`.
 - Config content is scanned for embedded secrets (PEM private-key blocks, AWS
   access-key ids, Google API keys, GitHub tokens) before use.
-- These checks run in `goldsmith doctor` and again before any path is used by a
-  later pipeline stage.
+- Both checks run inside `loadConfig`, which every command invokes (`doctor`,
+  `capture`, `frame`, `preview`, `verify`, `all`, and each app under
+  `portfolio`). At load time the guard validates the config file path, scans the
+  config's content, and validates every resolved app path (`android.appPath` /
+  `ios.appPath`) — so a secret-bearing path or a secret pasted into a config is
+  rejected before any pipeline stage runs.
 
 ### 3. No exposed server (studio)
 - The studio is a **static, self-contained HTML export** (Phase 4). goldsmith
