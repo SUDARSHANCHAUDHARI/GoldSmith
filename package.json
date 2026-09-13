@@ -3,6 +3,12 @@
   "version": "0.0.1",
   "description": "Open, secure App Store & Google Play screenshot and preview generator.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SUDARSHANCHAUDHARI/GoldSmith.git"
+  },
+  "homepage": "https://github.com/SUDARSHANCHAUDHARI/GoldSmith#readme",
+  "bugs": "https://github.com/SUDARSHANCHAUDHARI/GoldSmith/issues",
   "type": "module",
   "bin": {
     "goldsmith": "dist/cli.js"
