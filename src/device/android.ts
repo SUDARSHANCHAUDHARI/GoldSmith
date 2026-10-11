@@ -2,14 +2,19 @@ import { spawn } from "node:child_process";
 import { createWriteStream } from "node:fs";
 import { runCommand, type ExecResult } from "../util/exec.js";
 import { getDevice } from "../registry/devices.js";
-import { parseAdbSerials, demoBroadcasts, DEMO_ENABLE_SETTING } from "./android-parse.js";
+import { parseAdbSerials, avdMatches, demoBroadcasts, DEMO_ENABLE_SETTING } from "./android-parse.js";
 import type { DeviceOps } from "./ops.js";
 
 type RunFn = (cmd: string, args: string[]) => Promise<ExecResult>;
 
-export async function runningSerialsForProfile(run: RunFn, _wanted: string[]): Promise<string[]> {
+export async function runningSerialsForProfile(run: RunFn, wanted: string[]): Promise<string[]> {
   const r = await run("adb", ["devices"]);
-  return parseAdbSerials(r.stdout);
+  const matched: string[] = [];
+  for (const s of parseAdbSerials(r.stdout).filter((s) => s.startsWith("emulator-"))) {
+    const avd = await run("adb", ["-s", s, "emu", "avd", "name"]);
+    if (avd.code === 0 && avdMatches(avd.stdout, wanted)) matched.push(s);
+  }
+  return matched;
 }
 
 /** Stream `adb ... exec-out screencap -p` stdout straight to a file. */
@@ -35,7 +40,7 @@ export class AndroidDeviceOps implements DeviceOps {
     const spec = getDevice(key);
     const wanted = spec.avdDeviceNames ?? [];
     const serials = await runningSerialsForProfile(this.run, wanted);
-    const emu = serials.find((s) => s.startsWith("emulator-"));
+    const emu = serials[0];
     if (!emu) {
       throw new Error(
         `No running emulator for ${key}. Start one whose AVD profile is one of ` +

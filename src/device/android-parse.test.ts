@@ -1,5 +1,17 @@
 import { describe, it, expect } from "vitest";
-import { parseAdbSerials, demoBroadcasts, DEMO_ENABLE_SETTING } from "./android-parse.js";
+import { parseAdbSerials, avdMatches, demoBroadcasts, DEMO_ENABLE_SETTING } from "./android-parse.js";
+
+describe("avdMatches", () => {
+  it("matches an exact or Android Studio-suffixed AVD name, case-insensitively", () => {
+    expect(avdMatches("pixel_tablet\nOK\n", ["pixel_tablet"])).toBe(true);
+    expect(avdMatches("Pixel_9_Pro_API_35\r\nOK\r\n", ["pixel_10_pro", "pixel_9_pro"])).toBe(true);
+  });
+  it("rejects other profiles, look-alike prefixes and empty output", () => {
+    expect(avdMatches("Pixel_9_Pro_API_35\nOK\n", ["pixel_tablet"])).toBe(false);
+    expect(avdMatches("Pixel_9_Pro_Fold_API_35\nOK\n", ["pixel_9_pro"])).toBe(false);
+    expect(avdMatches("", ["pixel_9_pro"])).toBe(false);
+  });
+});
 
 describe("parseAdbSerials", () => {
   it("returns only serials in the device state", () => {

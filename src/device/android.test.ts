@@ -37,13 +37,28 @@ describe("AndroidDeviceOps", () => {
     expect(cap?.args).toEqual(["-s", "emulator-5554", "exec-out", "screencap", "-p"]);
   });
 
-  it("resolves the running emulator serial", async () => {
-    const { run } = recorder(() => ({
-      code: 0,
-      stdout: "List of devices attached\nemulator-5554\tdevice\n",
-      stderr: "",
-    }));
-    expect(await new AndroidDeviceOps(run).resolveUdid("android-phone")).toBe("emulator-5554");
+  const twoEmulators = (c: Call): ExecResult => {
+    if (c.args[0] === "devices") {
+      return { code: 0, stdout: "List of devices attached\nemulator-5554\tdevice\nemulator-5556\tdevice\n", stderr: "" };
+    }
+    const avd = { "emulator-5554": "Pixel_9_Pro_API_35", "emulator-5556": "Pixel_Tablet_API_35" }[c.args[1]!];
+    return { code: 0, stdout: `${avd}\nOK\n`, stderr: "" };
+  };
+
+  it("resolves the emulator whose AVD matches the device key", async () => {
+    const { run } = recorder(twoEmulators);
+    const ops = new AndroidDeviceOps(run);
+    expect(await ops.resolveUdid("android-phone")).toBe("emulator-5554");
+    expect(await ops.resolveUdid("android-tablet-10")).toBe("emulator-5556");
+  });
+
+  it("throws when only a different profile is running", async () => {
+    const { run } = recorder((c) =>
+      c.args[0] === "devices"
+        ? { code: 0, stdout: "List of devices attached\nemulator-5554\tdevice\n", stderr: "" }
+        : { code: 0, stdout: "Pixel_9_Pro_API_35\nOK\n", stderr: "" },
+    );
+    await expect(new AndroidDeviceOps(run).resolveUdid("android-tablet-10")).rejects.toThrow(/pixel_tablet/);
   });
 
   it("throws when no emulator is running", async () => {
