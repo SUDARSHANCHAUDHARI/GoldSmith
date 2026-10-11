@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { createWriteStream } from "node:fs";
-import { runCommand, type ExecResult } from "../util/exec.js";
+import { must, runCommand, type ExecResult } from "../util/exec.js";
 import { getDevice } from "../registry/devices.js";
 import { parseAdbSerials, demoBroadcasts, DEMO_ENABLE_SETTING } from "./android-parse.js";
 import type { DeviceOps } from "./ops.js";
@@ -28,7 +28,7 @@ export class AndroidDeviceOps implements DeviceOps {
   constructor(private run: RunFn = runCommand) {}
 
   private async adb(serial: string, args: string[]): Promise<void> {
-    await this.run("adb", ["-s", serial, ...args]);
+    await must(`adb -s ${serial} ${args.join(" ")}`, this.run("adb", ["-s", serial, ...args]));
   }
 
   async resolveUdid(key: string): Promise<string> {
@@ -51,7 +51,7 @@ export class AndroidDeviceOps implements DeviceOps {
   }
 
   async installApp(udid: string, apkPath: string, _appId: string): Promise<void> {
-    await this.run("adb", ["-s", udid, "install", "-r", apkPath]);
+    await this.adb(udid, ["install", "-r", apkPath]);
   }
 
   async pinStatusBar(_key: string, udid: string): Promise<void> {
@@ -61,7 +61,7 @@ export class AndroidDeviceOps implements DeviceOps {
 
   async screenshot(udid: string, outFile: string): Promise<void> {
     // Recorded for tests via this.run, then performed for real when live.
-    await this.run("adb", ["-s", udid, "exec-out", "screencap", "-p"]);
+    await this.adb(udid, ["exec-out", "screencap", "-p"]);
     if (this.run === runCommand) await screencapToFile(udid, outFile);
   }
 
@@ -74,7 +74,7 @@ export class AndroidDeviceOps implements DeviceOps {
       rec.kill("SIGINT");
       await new Promise((r) => setTimeout(r, 1500)); // let screenrecord flush the file
     }
-    await this.run("adb", ["-s", udid, "pull", remote, outFile]);
+    await this.adb(udid, ["pull", remote, outFile]);
     await this.adb(udid, ["shell", "rm", "-f", remote]);
   }
 }

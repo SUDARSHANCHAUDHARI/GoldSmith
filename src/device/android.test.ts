@@ -46,6 +46,24 @@ describe("AndroidDeviceOps", () => {
     expect(await new AndroidDeviceOps(run).resolveUdid("android-phone")).toBe("emulator-5554");
   });
 
+  it("throws with adb's stderr when install exits non-zero", async () => {
+    const { run } = recorder(() => ({
+      code: 1,
+      stdout: "",
+      stderr: "adb: failed to install /x/app.apk: INSTALL_FAILED_UPDATE_INCOMPATIBLE",
+    }));
+    await expect(
+      new AndroidDeviceOps(run).installApp("emulator-5554", "/x/app.apk", "com.x"),
+    ).rejects.toThrow(/INSTALL_FAILED_UPDATE_INCOMPATIBLE/);
+  });
+
+  it("throws when the screencap command exits non-zero", async () => {
+    const { run } = recorder(() => ({ code: 1, stdout: "", stderr: "device offline" }));
+    await expect(
+      new AndroidDeviceOps(run).screenshot("emulator-5554", "/tmp/gs-x.png"),
+    ).rejects.toThrow(/device offline/);
+  });
+
   it("throws when no emulator is running", async () => {
     const { run } = recorder(() => ({ code: 0, stdout: "List of devices attached\n", stderr: "" }));
     await expect(new AndroidDeviceOps(run).resolveUdid("android-phone")).rejects.toThrow(/emulator/i);
