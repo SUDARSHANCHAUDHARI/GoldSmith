@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { PACKAGE_VERSION } from "./version.js";
 import { scaffoldFiles, writeScaffold } from "./init/init.js";
 import { parsePortfolio } from "./portfolio/manifest.js";
@@ -215,9 +216,17 @@ export async function run(argv: string[]): Promise<number> {
   return 1;
 }
 
-const invokedDirectly =
-  process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href;
-if (invokedDirectly) {
+// Resolve symlinks: the npm `bin` shim invokes us through a link, not the real path.
+export function isInvokedDirectly(argv1: string | undefined, moduleUrl: string): boolean {
+  if (!argv1) return false;
+  try {
+    return realpathSync(argv1) === realpathSync(fileURLToPath(moduleUrl));
+  } catch {
+    return false;
+  }
+}
+
+if (isInvokedDirectly(process.argv[1], import.meta.url)) {
   run(process.argv.slice(2))
     .then((code) => process.exit(code))
     .catch((err) => {
