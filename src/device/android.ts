@@ -1,5 +1,7 @@
 import { spawn } from "node:child_process";
 import { createWriteStream } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { runCommand, type ExecResult } from "../util/exec.js";
 import { getDevice } from "../registry/devices.js";
 import { parseAdbSerials, demoBroadcasts, DEMO_ENABLE_SETTING } from "./android-parse.js";
@@ -7,9 +9,29 @@ import type { DeviceOps } from "./ops.js";
 
 type RunFn = (cmd: string, args: string[]) => Promise<ExecResult>;
 
-export async function runningSerialsForProfile(run: RunFn, _wanted: string[]): Promise<string[]> {
+/** Hardware profile (`hw.device.name` in the AVD's config.ini) of a running emulator, or null. */
+async function emulatorProfile(run: RunFn, serial: string): Promise<string | null> {
+  const r = await run("adb", ["-s", serial, "emu", "avd", "path"]);
+  const avdDir = r.code === 0 ? r.stdout.split("\n")[0]!.trim() : "";
+  if (!avdDir) return null;
+  try {
+    const ini = await readFile(join(avdDir, "config.ini"), "utf8");
+    return /^hw\.device\.name\s*=\s*(.+)$/m.exec(ini)?.[1]?.trim() ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Running emulator serials whose AVD hardware profile is one of `wanted`. */
+export async function runningSerialsForProfile(run: RunFn, wanted: string[]): Promise<string[]> {
   const r = await run("adb", ["devices"]);
-  return parseAdbSerials(r.stdout);
+  const matches: string[] = [];
+  for (const serial of parseAdbSerials(r.stdout)) {
+    if (!serial.startsWith("emulator-")) continue; // physical devices are never targeted
+    const profile = await emulatorProfile(run, serial);
+    if (profile && wanted.includes(profile)) matches.push(serial);
+  }
+  return matches;
 }
 
 /** Stream `adb ... exec-out screencap -p` stdout straight to a file. */
@@ -35,7 +57,7 @@ export class AndroidDeviceOps implements DeviceOps {
     const spec = getDevice(key);
     const wanted = spec.avdDeviceNames ?? [];
     const serials = await runningSerialsForProfile(this.run, wanted);
-    const emu = serials.find((s) => s.startsWith("emulator-"));
+    const emu = serials[0];
     if (!emu) {
       throw new Error(
         `No running emulator for ${key}. Start one whose AVD profile is one of ` +
@@ -51,7 +73,11 @@ export class AndroidDeviceOps implements DeviceOps {
   }
 
   async installApp(udid: string, apkPath: string, _appId: string): Promise<void> {
-    await this.run("adb", ["-s", udid, "install", "-r", apkPath]);
+    const r = await this.run("adb", ["-s", udid, "install", "-r", apkPath]);
+    // Older adb exits 0 and prints "Failure [...]" on a failed install.
+    if (r.code !== 0 || r.stdout.includes("Failure")) {
+      throw new Error(`adb install failed on ${udid} (${apkPath}): ${(r.stderr || r.stdout).trim()}`);
+    }
   }
 
   async pinStatusBar(_key: string, udid: string): Promise<void> {
