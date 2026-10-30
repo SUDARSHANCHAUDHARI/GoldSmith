@@ -78,9 +78,11 @@ async function previewDevices(cfg: LoadedConfig): Promise<void> {
 
 async function verifyDevices(cfg: LoadedConfig): Promise<boolean> {
   let ok = true;
+  let checked = 0;
   for (const key of cfg.devices) {
     const mf = join(cfg.outDir, "raw", key, "manifest.json");
     if (existsSync(mf)) {
+      checked++;
       const issues = verifyRaw(JSON.parse(readFileSync(mf, "utf8")));
       if (issues.length === 0) console.log(`ok    ${key}: raw captures valid`);
       else {
@@ -97,6 +99,7 @@ async function verifyDevices(cfg: LoadedConfig): Promise<boolean> {
           .filter((f) => f.endsWith(".png"))
           .map((f) => join(fdir, f));
         if (files.length > 0) {
+          checked++;
           const issues = verifyFramed(key, loc, files);
           if (issues.length === 0) console.log(`ok    ${key}/${loc}: framed assets valid`);
           else {
@@ -107,6 +110,7 @@ async function verifyDevices(cfg: LoadedConfig): Promise<boolean> {
       }
       const pv = join(cfg.outDir, "previews", key, loc, "preview.mp4");
       if (existsSync(pv)) {
+        checked++;
         const info = await probeVideo(runCommand, pv);
         const issues = verifyPreview(key, info, statSync(pv).size);
         if (issues.length === 0) console.log(`ok    ${key}/${loc}: preview valid`);
@@ -116,6 +120,11 @@ async function verifyDevices(cfg: LoadedConfig): Promise<boolean> {
         }
       }
     }
+  }
+  console.log(`verified ${checked} asset set(s)`);
+  if (checked === 0) {
+    console.log(`FAIL  nothing to verify in ${cfg.outDir} (run capture first)`);
+    return false;
   }
   return ok;
 }

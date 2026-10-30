@@ -66,3 +66,17 @@ describe("cli portfolio usage", () => {
     expect(USAGE).toMatch(/goldsmith portfolio/);
   });
 });
+
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { loadConfig } from "./config/load.js";
+import { runStage } from "./cli.js";
+describe("cli verify", () => {
+  it("fails when there is nothing to verify", async () => {
+    const cfg = loadConfig(fileURLToPath(new URL("./config/__fixtures__/valid.yaml", import.meta.url)));
+    const outDir = mkdtempSync(join(tmpdir(), "goldsmith-verify-"));
+    expect(await runStage({ ...cfg, outDir }, "verify")).toBe(false);
+  });
+});
