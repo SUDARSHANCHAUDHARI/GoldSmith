@@ -1,4 +1,6 @@
 import { describe, it, expect } from "vitest";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadConfig } from "./load.js";
 
@@ -19,6 +21,10 @@ describe("loadConfig", () => {
     expect(() => loadConfig(fx("valid.yaml"), { overrideAppPath: "local.properties" })).toThrow(
       /secret/i,
     );
+  });
+  it("expands a leading ~/ in an app path to the home directory", () => {
+    const c = loadConfig(fx("valid.yaml"), { overrideAppPath: "~/Builds/App.apk" });
+    expect(c.android?.appPath).toBe(join(homedir(), "Builds", "App.apk"));
   });
 });
 

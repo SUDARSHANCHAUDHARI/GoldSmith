@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { parse } from "yaml";
 import { ConfigSchema, type Scene, type Theme } from "./schema.js";
@@ -44,7 +45,7 @@ export function loadConfig(path: string, opts: { overrideAppPath?: string } = {}
 
   const root = dirname(configPath);
   const resolveSafe = (p: string) => {
-    const abs = resolve(root, p);
+    const abs = p.startsWith("~/") ? resolve(homedir(), p.slice(2)) : resolve(root, p);
     assertSafePath(abs);
     return abs;
   };
