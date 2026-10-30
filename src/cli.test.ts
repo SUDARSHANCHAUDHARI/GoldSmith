@@ -60,6 +60,27 @@ describe("cli stages", () => {
   });
 });
 
+import { isInvokedDirectly } from "./cli.js";
+describe("cli direct-invocation check", () => {
+  it("treats a symlink to the module (npm bin shim) as direct invocation", async () => {
+    const fs = await import("node:fs");
+    const os = await import("node:os");
+    const path = await import("node:path");
+    const { fileURLToPath } = await import("node:url");
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "goldsmith-bin-"));
+    const link = path.join(dir, "goldsmith");
+    fs.symlinkSync(fileURLToPath(new URL("./cli.ts", import.meta.url)), link);
+    expect(isInvokedDirectly(link, new URL("./cli.ts", import.meta.url).href)).toBe(true);
+    fs.rmSync(dir, { recursive: true });
+  });
+  it("is false when imported from another entry point or argv[1] is missing", () => {
+    const self = new URL("./cli.ts", import.meta.url).href;
+    expect(isInvokedDirectly(process.argv[1], self)).toBe(false);
+    expect(isInvokedDirectly(undefined, self)).toBe(false);
+    expect(isInvokedDirectly("/no/such/file", self)).toBe(false);
+  });
+});
+
 describe("cli portfolio usage", () => {
   it("lists portfolio in usage", async () => {
     await run(["help"]);
