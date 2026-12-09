@@ -6,6 +6,16 @@ export interface ExecResult {
   stderr: string;
 }
 
+/** Throw with the command's own diagnostics when it exits non-zero. */
+export async function must(what: string, p: Promise<ExecResult>): Promise<ExecResult> {
+  const r = await p;
+  if (r.code !== 0) {
+    const why = r.stderr.trim() || r.stdout.trim() || "no output";
+    throw new Error(`${what} failed (exit ${r.code}): ${why}`);
+  }
+  return r;
+}
+
 export function runCommand(
   cmd: string,
   args: string[],

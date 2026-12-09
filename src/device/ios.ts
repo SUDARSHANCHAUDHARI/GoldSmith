@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { runCommand, type ExecResult } from "../util/exec.js";
+import { must, runCommand, type ExecResult } from "../util/exec.js";
 import { getDevice } from "../registry/devices.js";
 import { pickSimulatorUdid, statusBarOverrideArgs } from "./ios-parse.js";
 import type { DeviceOps } from "./ops.js";
@@ -12,6 +12,11 @@ export class IosDeviceOps implements DeviceOps {
 
   private simctl(args: string[]) {
     return this.run("xcrun", ["simctl", ...args]);
+  }
+
+  /** simctl whose failure must not be silently carried past. */
+  private mustSimctl(args: string[]) {
+    return must(`xcrun simctl ${args.join(" ")}`, this.simctl(args));
   }
 
   async resolveUdid(key: string): Promise<string> {
@@ -31,20 +36,20 @@ export class IosDeviceOps implements DeviceOps {
   async prepare(key: string, udid: string, appearance: "light" | "dark"): Promise<void> {
     await this.simctl(["boot", udid]).catch(() => {}); // already-booted returns non-zero
     await this.run("xcrun", ["simctl", "bootstatus", udid, "-b"]).catch(() => {});
-    await this.simctl(["ui", udid, "appearance", appearance]);
+    await this.mustSimctl(["ui", udid, "appearance", appearance]);
     await this.pinStatusBar(key, udid);
   }
 
   async installApp(udid: string, appPath: string, _bundleId: string): Promise<void> {
-    await this.simctl(["install", udid, appPath]);
+    await this.mustSimctl(["install", udid, appPath]);
   }
 
   async pinStatusBar(_key: string, udid: string): Promise<void> {
-    await this.run("xcrun", ["simctl", ...statusBarOverrideArgs(udid)]);
+    await this.mustSimctl(statusBarOverrideArgs(udid));
   }
 
   async screenshot(udid: string, outFile: string): Promise<void> {
-    await this.run("xcrun", ["simctl", "io", udid, "screenshot", outFile]);
+    await this.mustSimctl(["io", udid, "screenshot", outFile]);
   }
 
   async recordWhile(udid: string, outFile: string, body: () => Promise<void>): Promise<void> {
@@ -57,6 +62,6 @@ export class IosDeviceOps implements DeviceOps {
       rec.kill("SIGINT");
       await sleep(1500); // let simctl finalize the file
     }
-    if (mov !== outFile) await this.run("mv", ["-f", mov, outFile]).catch(() => {});
+    if (mov !== outFile) await must(`mv ${mov} ${outFile}`, this.run("mv", ["-f", mov, outFile]));
   }
 }

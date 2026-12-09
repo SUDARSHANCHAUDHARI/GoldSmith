@@ -54,6 +54,24 @@ describe("IosDeviceOps", () => {
     expect(shot?.args).toEqual(["simctl", "io", "SIM-1", "screenshot", "/tmp/s.png"]);
   });
 
+  it("throws with simctl's stderr when install exits non-zero", async () => {
+    const { run } = recorder(() => ({
+      code: 1,
+      stdout: "",
+      stderr: "Failed to install the requested application: bundle not found",
+    }));
+    await expect(new IosDeviceOps(run).installApp("SIM-1", "/x/App.app", "com.x")).rejects.toThrow(
+      /bundle not found/,
+    );
+  });
+
+  it("throws when the screenshot command exits non-zero", async () => {
+    const { run } = recorder(() => ({ code: 1, stdout: "", stderr: "Invalid device: SIM-1" }));
+    await expect(new IosDeviceOps(run).screenshot("SIM-1", "/tmp/s.png")).rejects.toThrow(
+      /Invalid device/,
+    );
+  });
+
   it("pins the status bar via simctl status_bar override", async () => {
     const { calls, run } = recorder();
     await new IosDeviceOps(run).pinStatusBar("iphone-6.9", "SIM-1");
