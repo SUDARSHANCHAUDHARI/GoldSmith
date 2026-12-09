@@ -47,7 +47,7 @@ export const ConfigSchema = z
         copyHeightRatio: z.number().positive().max(0.6).default(0.22),
       })
       .strict()
-      .default({}),
+      .prefault({}),
     scenes: z.array(z.union([screenshotScene, previewScene])).min(1),
   })
   .strict();
