@@ -3,22 +3,38 @@ import { KNOWN_DEVICE_KEYS } from "../registry/devices.js";
 
 const localized = z.record(z.string(), z.string());
 
+// Scene/segment ids and locales become file and directory names under outDir,
+// so they must be one plain path segment (no "/", "\", ".." or leading dot).
+const pathSegment = z
+  .string()
+  .regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/, "must be letters, digits, '.', '_' or '-'")
+  .refine((s) => !s.includes(".."), "must not contain '..'");
+
+// Flow names resolve under flowsDir; sub-folders are fine, escaping it is not.
+const flowName = z
+  .string()
+  .min(1)
+  .refine(
+    (s) => !s.startsWith("/") && !s.includes("\\") && !s.split("/").includes(".."),
+    "must be a relative path inside flowsDir",
+  );
+
 const screenshotScene = z.object({
   kind: z.literal("screenshot"),
-  id: z.string().min(1),
-  flow: z.string().min(1),
+  id: pathSegment,
+  flow: flowName,
   headline: localized.optional(),
   subhead: localized.optional(),
 });
 
 const previewScene = z.object({
   kind: z.literal("preview"),
-  id: z.string().min(1),
+  id: pathSegment,
   segments: z
     .array(
       z.object({
-        id: z.string().min(1),
-        flow: z.string().min(1),
+        id: pathSegment,
+        flow: flowName,
         holdSeconds: z.number().positive().optional(),
       }),
     )
@@ -28,7 +44,7 @@ const previewScene = z.object({
 export const ConfigSchema = z
   .object({
     devices: z.array(z.enum(KNOWN_DEVICE_KEYS as [string, ...string[]])).min(1),
-    locales: z.array(z.string().min(2)).min(1),
+    locales: z.array(pathSegment.refine((s) => s.length >= 2, "must be at least 2 characters")).min(1),
     appearance: z.enum(["light", "dark"]).default("light"),
     flowsDir: z.string().default(".maestro/flows"),
     outDir: z.string().default("out"),
