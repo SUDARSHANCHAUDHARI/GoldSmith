@@ -3,7 +3,7 @@
 - **Date:** 2026-09-07
 - **Status:** Approved design (pre-implementation)
 - **Owner:** SudarshanTechLabs (Sudarshan)
-- **Repo:** `~/SUDARSHAN_CODE/sudarshan_repos/Tools/goldsmith`
+- **Repo:** [GoldSmith](https://github.com/SUDARSHANCHAUDHARI/GoldSmith)
 
 ---
 
